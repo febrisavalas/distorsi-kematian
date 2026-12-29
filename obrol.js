@@ -22,11 +22,12 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
 .obo{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.obo span{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:4px;background:var(--up);font-size:15px;font-weight:700;--u:26px}.obo .suara{box-shadow:0 0 0 2px #6dffc8}.obo small{font-weight:500;color:var(--soft)}
 #obp{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:4px 0 10px;overflow-wrap:anywhere}.obm{display:flex;gap:9px;margin:10px 0;--u:32px}.obm p{margin:0;font-size:16px;line-height:1.3}.obm b:not(.av){font-size:14px;color:var(--lamp)}.obm.umum{padding:10px;border-radius:5px;box-shadow:0 0 0 2px #f0b13c;background:#17130b}
 #obf{display:flex;gap:8px;flex:none}#obf input{flex:1}#obf button{flex:none}
+#obe{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#050807d9;overflow-y:auto}#obe[hidden]{display:none}#obe .kejadian{width:min(100%,420px);margin:0;animation:obe .25s ease-out}#obe button{width:100%}@keyframes obe{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){#obe .kejadian{animation:none}}
 @media(min-width:900px){#obl{right:16px;bottom:16px;border-radius:10px}}`;
   document.head.append(css);
   const wadah = document.createElement('div');
   wadah.innerHTML = `<div id="ob" hidden><button id="obt" hidden></button><div id="obs"></div><div class="obb"><button id="obmic"></button><button id="obc"></button></div></div>
-<section id="obl" role="dialog" aria-label="Chat dan voice" hidden><div class="bar"><h2>Chat</h2><button id="obx" class="plain">Tutup</button></div><div class="obv" id="obv"></div><div id="obp" role="log" aria-live="off"></div><form id="obf"><input id="obi" maxlength="${PANJANG}" autocomplete="off" enterkeyhint="send" aria-label="Tulis pesan"><button class="go">Kirim</button></form></section><div id="oba" hidden></div>`;
+<section id="obl" role="dialog" aria-label="Chat dan voice" hidden><div class="bar"><h2>Chat</h2><button id="obx" class="plain">Tutup</button></div><div class="obv" id="obv"></div><div id="obp" role="log" aria-live="off"></div><form id="obf"><input id="obi" maxlength="${PANJANG}" autocomplete="off" enterkeyhint="send" aria-label="Tulis pesan"><button class="go">Kirim</button></form></section><div id="oba" hidden></div><div id="obe" role="alertdialog" aria-modal="true" aria-labelledby="obej" hidden></div>`;
   document.body.append(...wadah.children);
   const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     MATI = MIC.replace('</svg>', '<path d="M4 3l16 18"/></svg>'),
@@ -45,7 +46,16 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
     pesan.push(m); pesan.sort((a, b) => a.urut - b.urut); pesan = pesan.slice(-SIMPAN);
     if (m.aku) return;
     if (!buka) belum++;
-    if ((baru || m.umum) && !buka) { const t = $('obt'); t.innerHTML = `<b>${esc(m.umum ? 'Pengumuman' : m.n)}</b><br>${esc(m.t)}`; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, m.umum ? 12000 : 4500); if (m.umum) getar(); }
+    if (m.umum) return;
+    if (baru && !buka) { const t = $('obt'); t.innerHTML = `<b>${esc(m.n)}</b><br>${esc(m.t)}`; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 4500); }
+  }
+  /* pop up event dadakan di layar semua pemain selain Saksi Kunci. Kuncinya diingat supaya tidak muncul lagi setelah halaman dimuat ulang */
+  let te = 0;
+  const tutupEvent = () => { clearTimeout(te); $('obe').hidden = true; };
+  function popEvent(k, kunci, isi) {
+    if (store('evl', undefined, 'sessionStorage') === kunci) return; store('evl', kunci, 'sessionStorage');
+    const e = $('obe'); e.innerHTML = `<div class="kejadian"><p class="cap">Event dadakan</p>${gambarKejadian(k)}<h2 id="obej">${KEJADIAN[k][0]}</h2><blockquote>${esc(isi)}</blockquote><button class="go">Mengerti</button></div>`;
+    e.hidden = false; e.querySelector('button').onclick = tutupEvent; e.querySelector('button').focus({ preventScroll: true }); clearTimeout(te); te = setTimeout(tutupEvent, 15000); getar();
   }
   let awal = 0;
   function terima() {
@@ -61,6 +71,7 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
         lihat.add(k); const o = orang(id, p.presence);
         const x = Array.isArray(m[3]) ? m[3].filter(i => v.hands[i]) : [];
         tambah({ urut: Date.now() < awal ? m[0] : Date.now(), ...o, umum, t: umum ? KEJADIAN[m[2]][0] + '. ' + kalimat(v, m[2], x) : m[1].slice(0, PANJANG) }, Date.now() >= awal);
+        if (umum) popEvent(m[2], k, kalimat(v, m[2], x));
       }
     }
   }
@@ -182,7 +193,7 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
       if (R) { const q = R; q.onPeers(() => { if (R === q) { sinkron(); segar(); } }); q.onTell((d, m) => { if (R === q) dengar(d, m).catch(e => console.warn('voice', e)); }); }
     }
     const tampil = !!r && r === R && !!N.v; $('ob').hidden = !tampil || buka; document.body.classList.toggle('ada-ob', tampil);
-    if (!tampil) { if (buka) { buka = false; $('obl').hidden = true; } return; }
+    if (!tampil) { tutupEvent(); if (buka) { buka = false; $('obl').hidden = true; } return; }
     terima(); atur(); const kunci = akuBisu(), hidup = V.on && V.trk && !V.diam && !kunci;
     ganti($('obmic'), hidup ? MIC : MATI); $('obmic').className = hidup ? 'hidup' + (V.suara ? ' suara' : '') : '';
     $('obmic').setAttribute('aria-label', !V.on ? 'Gabung voice' : kunci ? 'Mikrofon dikunci untuk Saksi Kunci' : hidup ? 'Matikan mikrofon' : 'Nyalakan mikrofon');
