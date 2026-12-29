@@ -98,8 +98,8 @@ a{color:inherit}li{margin:6px 0}summary{cursor:pointer;font-weight:900;padding:1
 <main id="app"></main>
 <div id="tip" role="status" hidden></div>
 <div id="pop" role="alertdialog" aria-modal="true" aria-labelledby="popj" hidden></div>
-<script src="mqtt.min.js"></script><script src="net.js?v=5"></script>
-<script src="cards.js?v=5"></script>
+<script src="mqtt.min.js"></script><script src="net.js?v=6"></script>
+<script src="cards.js?v=6"></script>
 <script>
 'use strict';
 /* ---------- isi permainan ---------- */
@@ -180,11 +180,11 @@ const PAPAN=[
 const LOK=9,LOKS=[1,2,3,4,5,6,7,8,9]; /* jumlah dan nomor kartu lokasi */
 /* kartu yang diisi per babak. Kartu nomor 5 (babak 3) menggantikan salah satu scene, jadi yang terbuka selalu paling banyak PETUNJUK */
 const NIGHT=[[0,1,2,3],[4],[5],[5]],PETUNJUK=5,MIN=4,MAX=15;
-const ROLE={juru:['Saksi Kunci','Kamu tuli dan bisu, tetapi melihat jelas pembunuhannya. Semua pihak mendesakmu. Beri petunjuk hanya lewat kartu scene, tanpa bicara dan tanpa isyarat.'],
+const ROLE={juru:['Saksi Kunci','Kamu tuli dan bisu, tetapi melihat jelas pembunuhannya. Semua pihak mendesakmu. Beri petunjuk hanya lewat kartu scene, tanpa bicara dan tanpa isyarat. Kamu menang bersama warga.'],
 warga:['Warga Lokal','Baca petunjuknya, lalu temukan pelaku, alat, dan barang buktinya.'],
 maling:['Tukang Jagal','Kamu pembunuhnya. Pilih satu alat dan satu barang bukti sebagai jawaban, lalu bertahanlah sampai kasus ditutup. Ingat kartu pemain lain: jawaban yang mirip dengan kartu mereka membuat petunjuknya ikut mengarah ke mereka.'],
 jahat:['Warga yang Jahat','Kamu berpihak pada Tukang Jagal. Kamu tahu siapa dia, apa alatnya, dan apa buktinya. Senjatamu hanya omongan: hasut warga saat debat supaya mereka menuduh orang atau kartu yang salah.'],
-licik:['Warga Jahat nan Licik','Kamu berpihak pada Tukang Jagal. Sekali saja, pasang jebakan: tunjuk satu alat dan satu barang bukti milik pemain lain. Kalau warga menuduh kombinasi itu, tim pembunuh langsung menang.'],
+licik:['Warga Jahat nan Licik','Kamu berpihak pada Tukang Jagal dan tahu siapa dia. Sekali saja, pasang jebakan: tunjuk satu alat dan satu barang bukti milik pemain lain. Kalau ada orang dari pihak warga menuduh kombinasi itu, tim pembunuh langsung menang.'],
 mata:['Warga Tukang Ngintip','Kamu melihat dua orang di dekat kejadian, dan salah satunya Tukang Jagal. Arahkan warga, tetapi jangan terlalu vokal. Kalau Tukang Jagal tertangkap lalu berhasil menebakmu, ia tetap menang.'],
 pasrah:['Warga Pasrah','Kamu warga biasa yang sudah bodo amat. Sekali saja, kamu boleh membuka peranmu di depan semua orang, tetapi KTP-mu hangus. Kalau tidak dibuka, kamu tetap bisa menuduh.'],
 hansip:['Warga Rasa Aparat','Kamu tahu siapa Warga Tukang Ngintip. Lindungi dia: kalau ia terlalu vokal, giring opini dan tarik kecurigaan ke dirimu sendiri.'],
@@ -272,7 +272,7 @@ function picu(s){
   const x={teleport:lok,gila:()=>[lok(),...sceneBaru(s,3)],forum:()=>sceneBaru(s,3),bencana:()=>korban(s)}[k]?.()??0;
   s.ev={...s.ev,st:1,x};s.evl=[[s.night,k]];if(s.o.hp1)return s;
   /* HP masing-masing: tidak ada tombol umumkan. Semua orang langsung diberi tahu lewat pop up (eva), dan hanya AKSI yang menunggu isian Saksi Kunci */
-  s.eva=[s.night,k,k==='bencana'?x:0];if(k==='forum'){s.ev.st=3;s.ev.v={};return s}return AKSI.includes(k)?s:efek(s)}
+  s.eva=[s.night,k,k==='bencana'?x:0];if(k==='forum'){s.ev.st=3;s.ev.v={};s.ev.t0=Date.now();return s}return AKSI.includes(k)?s:efek(s)}
 const AKSI=['teleport','koreksi','gila'];
 function efek(s){const e=s.ev;
   if(e.k==='bungkam')s.diam=1;if(e.k==='rusuh')s.rusuh=1;if(e.k==='cctv')acak(s);if(e.k==='terang')s.terang={};
@@ -297,7 +297,7 @@ const tutup=(s,win,why)=>{s.ph='akhir';s.win=win;s.why=why;s.gil=[];return s};
    curi[peran] dan jaga = [orang, hasil]; hasil null = belum dihitung, 1 = berhasil, 0 = gagal */
 const MANGSA=['warga','pasrah','tumbal'];
 /* bocoran Tumbal Proyek: alat asli dan dua alat pengecoh milik dua orang lain. Alat asli saja akan membuka siapa Tukang Jagal, karena kartu semua orang terlihat */
-const bocor=s=>{const t=s.by.tumbal;if(t)s.tum=shuf([sol(s)[0],...shuf(Object.keys(s.hands).filter(i=>i!==t&&i!==s.maling)).slice(0,2).map(i=>shuf(s.hands[i].a)[0])])};
+const bocor=s=>{const t=s.by.tumbal;if(t){const L=shuf(Object.keys(s.hands).filter(i=>i!==t&&i!==s.maling)).map(i=>shuf(s.hands[i].a));s.tum=shuf([sol(s)[0],...L.flatMap(l=>l[0]),...L.flatMap(l=>l.slice(1))].slice(0,3))}};
 /* Warga Pasar Gelap: s.tuk = [orang 1, orang 2, 'a' atau 'j', kartu 1, kartu 2, hasil]. Berlaku di akhir babak */
 function tukar(s){const t=s.tuk;if(!t||t[5]!==null)return;const[p,q,k,x,y]=t,P=s.hands[p][k],Q=s.hands[q][k],n=sol(s)[k==='a'?0:1];
   if(!P.includes(x)||!Q.includes(y)){delete s.tuk;return} /* kartunya sudah dibuang pemiliknya, jadi boleh mencoba lagi */
@@ -352,8 +352,8 @@ function act(s,id,x){
     if(e.k==='gila'){if(!Array.isArray(L)||L.length!==4||!L.every(isi))return null;e.x.forEach((c,i)=>papan(i+1,c,L[i]))}
     return efek(s)}
   /* satu HP: disepakati bersama di meja. HP masing-masing: tiap tersangka memberi suara */
-  if(x.t==='forum'){const e=s.ev;if(!bahas||e?.st!==3)return null;if(x.tutup)return juru&&Object.keys(e.v).length?forum(s):null;
-    if(!e.x[x.c]||!sceneBuka(s).includes(x.o)||!s.o.hp1&&!h)return null;e.v[s.o.hp1?'meja':id]=[x.c,x.o];return s.o.hp1||Object.keys(s.hands).every(i=>e.v[i])?forum(s):s}
+  if(x.t==='forum'){const e=s.ev;if(!bahas||e?.st!==3)return null;if(x.tutup)return juru&&Object.keys(e.v).length&&boleh(s,x)?forum(s):null;
+    if(!Number.isInteger(x.c)||!e.x[x.c]||!sceneBuka(s).includes(x.o)||!s.o.hp1&&!h)return null;e.v[s.o.hp1?'meja':id]=[x.c,x.o];return s.o.hp1||Object.keys(s.hands).every(i=>e.v[i])?forum(s):s}
   if(bahas&&macet(s)&&(s.o.hp1||x.t==='next'||x.t==='putar'||x.t==='tuduh'&&fin(s)))return null;
   if(x.t==='buang'&&giliran&&s.terang&&bolehBuang(s,id,x.j)){s.terang[id]=x.j;return s}
   if(x.t==='pick'&&s.ph==='pilih'&&h&&!s.picks[id]&&h.a.includes(x.a)&&h.j.includes(x.j)){
@@ -365,8 +365,8 @@ function act(s,id,x){
     const c=Object.keys(s.hands).filter(i=>tampak(s,i));
     if(!s.roda)s.roda={c,p:shuf(c).sort((a,b)=>!!x.mati?.includes(a)-!!x.mati?.includes(b)).slice(0,kurang(s))};
     else{/* putar ulang hanya mengganti yang terputus, supaya Saksi Kunci tidak bisa memilih-milih */
-      const g=s.roda.p.filter(i=>harus(s,i)&&x.mati?.includes(i)),b=shuf(c.filter(i=>!s.roda.p.includes(i)&&!x.mati?.includes(i)));if(!g.length||!b.length)return null;
-      s.roda.p=s.roda.p.map(i=>g.includes(i)&&b.length?b.pop():i)}
+      const g=s.roda.p.filter(i=>harus(s,i)&&x.mati?.includes(i)),b=shuf(c.filter(i=>!s.roda.p.includes(i)&&!x.mati?.includes(i)));if(!g.length)return null;
+      s.roda.p=s.roda.p.map(i=>g.includes(i)?b.pop():i).filter(Boolean)}
     return s}
   if(x.t==='selesai'&&awal&&s.o.hp1&&s.wjb.includes(id)&&!wajib(s,id)&&(!s.terang||s.terang[id]!=null)){s.gil.shift();if(s.gil.length)return s.ev?.st===0&&s.ev.at<=Object.keys(s.hands).length-s.gil.length?picu(s):s;s.usai=1;
     if(s.kom&&!s.kunci)panasi(s);buang(s);
@@ -380,7 +380,7 @@ function act(s,id,x){
   if(x.t==='light'&&s.ph==='lampu'&&juru&&Array.isArray(x.l)&&x.l.length===NIGHT[s.night].length&&x.l.every(v=>Array.isArray(v)&&v[0]>=0&&v[0]<6&&Number.isInteger(v[0]))&&(s.night<2||[2,3,4].includes(x.g))){
     NIGHT[s.night].forEach((b,i)=>{s.bd[b][1]=x.l[i][0];s.bd[b][2]=x.l[i][1]?1:0});
     if(s.night>1){const b=s.bd.pop();s.gt=[s.bd[x.g][0],b[0]];s.bd[x.g]=b}
-    s.ph='bahas';s.usai=0;return siapkan(s)}
+    s.ph='bahas';s.usai=0;s.tb=Date.now();return siapkan(s)}
   if(x.t==='buka'&&bisa&&id===s.by.pasrah&&!s.buka&&!wajib(s,id)&&!harus(s,id)){s.buka=id;s.wh[id]=0;return habis(s)?tutup(s,'maling','peluit'):s}
   if(x.t==='hilang'&&bisa&&['bukan','sekte'].includes(s.roles[id])&&!s.curi[s.roles[id]]&&x.who!==id&&s.hands[x.who]&&tampak(s,x.who)){s.curi[s.roles[id]]=[x.who,null];return s}
   if(x.t==='jaga'&&bisa&&id===s.by.alim&&!s.jaga&&x.who!==id&&s.hands[x.who]&&tampak(s,x.who)){s.jaga=[x.who,null];return s}
@@ -396,11 +396,16 @@ function act(s,id,x){
     else if(jb&&timWarga(s,id)&&jb[0]===x.who&&jb[1]===x.a&&jb[2]===x.j){s.ph='akhir';s.win='maling';s.why='jebakan'}
     else if(habis(s)){s.ph='akhir';s.win='maling';s.why='peluit'}
     return s}
-  if(x.t==='next'&&bahas&&juru){if(fin(s))return s.o.hp1?null:hitung(s);if(s.o.hp1?!s.usai:kurang(s))return null;if(!s.o.hp1&&habis(akhirBabak(buang(s))))return tutup(s,'maling','peluit');s.night++;s.rusuh=0;s.ph='lampu';s.usai=0;s.wjb=[];s.maju=0;s.roda=null;if(s.kunci)s.kunci='-';s.ev=null;
+  if(x.t==='next'&&bahas&&juru){if(!boleh(s,x))return null;if(fin(s))return s.o.hp1?null:hitung(s);if(s.o.hp1?!s.usai:kurang(s))return null;if(!s.o.hp1&&habis(akhirBabak(buang(s))))return tutup(s,'maling','peluit');s.night++;s.rusuh=0;s.ph='lampu';s.usai=0;s.wjb=[];s.maju=0;s.roda=null;if(s.kunci)s.kunci='-';s.ev=null;
     if(s.night===3)s.bd.push([sceneBaru(s,1)[0],-1,1]);
-    if(s.diam){s.ph='bahas';return siapkan(s)}
+    if(s.diam){s.ph='bahas';s.tb=Date.now();return siapkan(s)}
     return s}
   return null}
+/* HP masing-masing: siapa yang masih tersambung tetapi belum menyelesaikan bagiannya. Selama masih ada, Saksi Kunci tidak bisa memotong
+   babak, tuduhan terakhir, atau suara Forum Warga. Setelah waktunya lewat ia boleh, supaya permainan tidak macet karena satu orang */
+const belum=(s,mati=[])=>s.ph!=='bahas'||s.o.hp1?[]:(s.ev?.st===3?Object.keys(s.hands).filter(i=>!s.ev.v[i]):fin(s)?pemilih(s).filter(i=>!s.suara[i]):Object.keys(s.hands).filter(i=>!s.wjb.includes(i))).filter(i=>!mati.includes(i));
+const lamaTunggu=v=>v.ev?.st===3||v.forum?60e3:(v.o.menit||3)*6e4;
+const boleh=(s,x)=>!belum(s,x.mati).length||Date.now()-((s.ev?.st===3?s.ev.t0:s.tb)||0)>=lamaTunggu(s);
 const urut=(s,i)=>s.players.findIndex(p=>p.id===i);
 function pub(s){return{ph:s.ph,players:s.players,juru:s.juru,hands:s.hands,night:s.night,wh:Object.fromEntries(Object.keys(s.wh).map(i=>[i,tampak(s,i)])),pl:fin(s)?pemilih(s).length:0,pasrah:s.buka,hil:s.hil,bal:s.ph==='balas'?[s.maling,sekutu(s),...sol(s)]:0,log:s.log,o:s.o,gil:s.gil,usai:s.usai,dug:Object.entries(s.dug).map(([i,d])=>[urut(s,i),urut(s,d[0]),d[1],d[2]]),wjb:s.wjb.map(i=>urut(s,i)),kr:kurang(s),roda:s.roda?[s.roda.c.map(i=>urut(s,i)),s.roda.p.map(i=>urut(s,i))]:0,su:Object.keys(s.suara).map(i=>urut(s,i)),ready:s.ph==='pilih'?Object.keys(s.picks):[],
   ...Object.fromEntries(['diam','rusuh','xtra','gempa'].filter(k=>s[k]).map(k=>[k,s[k]])),...(s.terang?{terang:Object.keys(s.terang).map(i=>urut(s,i))}:{}),
@@ -416,7 +421,7 @@ function sec(s,id){
 const store=(k,v,S='localStorage')=>{try{const s=window[S];if(v===undefined)return JSON.parse(s.getItem('dk16-'+k));v===null?s.removeItem('dk16-'+k):s.setItem('dk16-'+k,JSON.stringify(v))}catch{}return null};
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const $=i=>document.getElementById(i);
-const REST={sel:{},lit:{},gt:null,show:false,baru:false,tu:null,kh:null,ab:false,info:'',ev:null,fo:{},bu:null};
+const REST={sel:{},lit:{},gt:null,show:false,baru:false,yk:0,yb:0,tu:null,kh:null,ab:false,info:'',ev:null,fo:{},bu:null};
 let ui={scr:'home',names:store('names')||['','','',''],o:store('opt')||{k:4,menit:3},ava:store('ava'),av:store('av')??-1,pa:null,lihat:'p',msg:'',...structuredClone(REST)};
 ui.o.ev=ui.o.ev===0?0:1;
 if(!Array.isArray(ui.ava)||new Set(ui.ava).size!==15||ui.ava.some(i=>!(i>=0&&i<15)))ui.ava=shuf(seq(15));if(!(ui.av>=0&&ui.av<15))ui.av=rnd(15);
@@ -502,7 +507,7 @@ forum:'Warga memilih satu dari tiga kartu scene baru, lalu memilih satu scene la
 cctv:'Tiap pemain selain Saksi Kunci mendapat satu alat dan satu barang bukti tambahan, jadi pilihannya makin banyak.',
 terang:'Tiap pemain selain Saksi Kunci wajib membuang satu barang buktinya sendiri. Event ini hanya ada kalau tiap pemain memegang 5 atau 6 kartu per warna.',
 bencana:'Beberapa pemain bisa kehilangan KTP, jadi mereka tidak bisa menuduh lagi. Kalau beruntung, tidak ada KTP yang hilang.'};
-const RULES=()=>`<h2>Cara main</h2><p>Satu pemain adalah Tukang Jagal, dan hanya Saksi Kunci yang melihatnya. Tempat kejadiannya berbeda di tiap permainan.</p><ol><li>Tiap pemain selain Saksi Kunci mendapat kartu <b>alat pembunuhan</b> (merah) dan kartu <b>barang bukti</b> (biru) yang terbuka untuk semua. Jumlahnya 3 sampai 6 kartu per warna. Makin banyak, makin sulit.</li><li>Semua pemain diam-diam memilih satu alat dan satu barang bukti miliknya. Hanya pilihan Tukang Jagal yang menjadi jawaban, jadi tidak ada yang tahu siapa yang benar-benar memilih. Sebelum membuka peran, semua pemain melihat dulu kartu masing-masing pemain.</li><li>Saksi Kunci tahu jawabannya tetapi tidak boleh bicara. Di babak pertama ia mengisi <b>penyebab kematian</b>, satu kartu <b>lokasi</b> yang terpilih acak dari ${LOK} kategori, dan 2 kartu <b>scene</b>. Di babak 2 ia menambah 1 scene. Di babak 3 ia mendapat 1 kartu baru yang <b>menggantikan</b> satu scene yang dianggapnya paling tidak penting, jadi petunjuknya paling banyak ${PETUNJUK} kartu. Scene diambil acak dari ${PAPAN.length-1-LOK} kartu dan tidak bisa ditukar. Tiap petunjuk diberi tanda <b>yakin</b> (sangat cocok) atau <b>ragu</b> (hanya mendekati).</li><li>Di tiap babak semua berdiskusi. Di babak 1 dan 2, tiap pemain <b>wajib memberi praduga</b>, dan boleh juga <b>menuduh</b> atau <b>memakai kemampuan</b>. Di mode satu HP, semua itu dilakukan saat HP berkeliling sesuai giliran di layar.</li><li><b>Praduga</b> menandai orang, alat, dan barang bukti yang dicurigai. Kartunya diberi bingkai yang terlihat semua orang. Tahan kartunya untuk melihat siapa saja yang menduga. Kalau Warga Hobi Fitnah ikut bermain, nama itu bisa saja palsu. Kalau Warga Pasar Gelap ikut bermain, kartu dua pemain bisa saja bertukar di akhir babak. KTP tetap aman, dan tidak diumumkan benar atau salah.</li><li><b>Menuduh</b> mempertaruhkan <b>KTP</b>. Tiap pemain hanya punya satu, kecuali Warga Antek Asing yang diam-diam punya dua. Orang, alat, dan barang buktinya harus tepat semua. Kalau salah, KTP-nya hangus dan yang diumumkan hanya “salah”.</li><li>Di babak 1 dan 2 harus ada yang maju menuduh: 1 orang per babak untuk 4 sampai 6 pemain, 2 orang untuk 7 sampai 9 pemain, 3 orang untuk 10 sampai 12 pemain, dan 4 orang untuk 13 pemain atau lebih. Khusus 4 pemain, hanya babak 1 yang wajib. Di <b>babak 1</b> penuduhnya sukarela. Kalau tidak ada yang maju di mode satu HP, pemain di giliran terakhir yang masih punya KTP wajib menuduh. Di <b>babak 2</b>, setelah berdiskusi, <b>Roda Takdir</b> diputar dan yang ditunjuk jarum wajib menuduh.</li><li><b>Event dadakan</b> muncul sekali dalam satu permainan, dan tidak ada yang tahu kapan. Di mode satu HP, Saksi Kunci melihatnya lebih dulu lalu membacakannya, dan hanya di saat itu ia boleh bicara. Di mode HP masing-masing, event langsung muncul di layar semua pemain. Penjelasan semua event ada di <b>Lihat semua kartu petunjuk</b>, di bagian bawah halaman ini.</li><li>Di <b>babak 3</b>, semua yang masih punya KTP <b>wajib menuduh</b>. Hasilnya dibuka bersamaan.</li><li>Warga menang jika ada tuduhan yang tepat. Tukang Jagal menang jika tidak ada yang tepat sampai akhir, atau semua KTP warga hangus.</li><li>Kalau <b>Tumbal Proyek</b> ikut bermain, ia menang sendirian begitu 2 orang menuduhnya, 3 orang untuk 7 sampai 11 pemain, atau 4 orang mulai 12 pemain. Kalau di babak 3 ada tuduhan yang tepat, tuduhan tepat itu yang berlaku.</li><li>Saat giliran menuduh dan memberi praduga, semua orang tampak sebagai <b>Warga Lokal</b> di layarnya. Ketuk <b>Buka kedok</b> untuk melihat peran asli dan memakai kemampuan. Kedoknya terpasang lagi sendiri setelah 12 detik.</li><li>Kalau <b>Warga Tukang Ngintip</b> ikut bermain, Tukang Jagal yang tertangkap boleh menebak siapa dia. Kalau tepat, tim pembunuh tetap menang.</li></ol><h3>Mode permainan</h3>${Object.values(MODE).map(m=>`<p><b>${m[0]}</b> (mulai ${m[2]} pemain). ${m[1]}</p>`).join('')}<p><b>Kustom.</b> Pilih sendiri perannya.</p><details><summary>Lihat semua kartu petunjuk</summary><h3>Event dadakan</h3><p>Hanya satu dari event ini yang muncul di tiap permainan. Kalau tidak mau memakainya, matikan di layar pengaturan setelah memilih mode main.</p>${Object.entries(EVENT).map(([k,t])=>`<div class="evn">${gambarKejadian(k)}<p><b>${KEJADIAN[k][0]}.</b> ${t}</p></div>`).join('')}${PAPAN.map((p,i)=>`${i===0?'<h3>Penyebab kematian</h3>':i===1?`<h3>${LOK} kartu lokasi</h3>`:i===LOK+1?`<h3>${PAPAN.length-1-LOK} kartu scene</h3>`:''}<p>${i?`<b>${i>LOK?i-LOK+'. ':''}${p[0]}:</b> `:''}${p[1].join(', ')}</p>`).join('')}</details>`;
+const RULES=()=>`<h2>Cara main</h2><p>Satu pemain adalah Tukang Jagal, dan hanya Saksi Kunci yang melihatnya. Tempat kejadiannya berbeda di tiap permainan.</p><ol><li>Tiap pemain selain Saksi Kunci mendapat kartu <b>alat pembunuhan</b> (merah) dan kartu <b>barang bukti</b> (biru) yang terbuka untuk semua. Jumlahnya 3 sampai 6 kartu per warna. Makin banyak, makin sulit.</li><li>Semua pemain diam-diam memilih satu alat dan satu barang bukti miliknya. Hanya pilihan Tukang Jagal yang menjadi jawaban, jadi tidak ada yang tahu siapa yang benar-benar memilih. Sebelum membuka peran, semua pemain melihat dulu kartu masing-masing pemain.</li><li>Saksi Kunci tahu jawabannya tetapi tidak boleh bicara. Di babak pertama ia mengisi <b>penyebab kematian</b>, satu kartu <b>lokasi</b> yang terpilih acak dari ${LOK} kategori, dan 2 kartu <b>scene</b>. Di babak 2 ia menambah 1 scene. Di babak 3 ia mendapat 1 kartu baru yang <b>menggantikan</b> satu scene yang dianggapnya paling tidak penting, jadi petunjuknya paling banyak ${PETUNJUK} kartu. Scene diambil acak dari ${PAPAN.length-1-LOK} kartu dan tidak bisa ditukar. Tiap petunjuk diberi tanda <b>yakin</b> (sangat cocok) atau <b>ragu</b> (hanya mendekati).</li><li>Di tiap babak semua berdiskusi. Di babak 1 dan 2, tiap pemain <b>wajib memberi praduga</b>, dan boleh juga <b>menuduh</b> atau <b>memakai kemampuan</b>. Di mode satu HP, semua itu dilakukan saat HP berkeliling sesuai giliran di layar.</li><li><b>Praduga</b> menandai orang, alat, dan barang bukti yang dicurigai. Kartunya diberi bingkai yang terlihat semua orang. Tahan kartunya untuk melihat siapa saja yang menduga. Kalau Warga Hobi Fitnah ikut bermain, nama itu bisa saja palsu. Kalau Warga Pasar Gelap ikut bermain, kartu dua pemain bisa saja bertukar di akhir babak. KTP tetap aman, dan tidak diumumkan benar atau salah.</li><li><b>Menuduh</b> mempertaruhkan <b>KTP</b>. Tiap pemain hanya punya satu, kecuali Warga Antek Asing yang diam-diam punya dua. Orang, alat, dan barang buktinya harus tepat semua. Kalau salah, KTP-nya hangus dan yang diumumkan hanya “salah”.</li><li>Di babak 1 dan 2 harus ada yang maju menuduh: 1 orang per babak untuk 4 sampai 6 pemain, 2 orang untuk 7 sampai 9 pemain, 3 orang untuk 10 sampai 12 pemain, dan 4 orang untuk 13 pemain atau lebih. Khusus 4 pemain, hanya babak 1 yang wajib. Di <b>babak 1</b> penuduhnya sukarela. Kalau tidak ada yang maju di mode satu HP, pemain di giliran terakhir yang masih punya KTP wajib menuduh. Di <b>babak 2</b>, setelah berdiskusi, <b>Roda Takdir</b> diputar dan yang ditunjuk jarum wajib menuduh.</li><li><b>Event dadakan</b> muncul sekali dalam satu permainan, dan tidak ada yang tahu kapan. Di mode satu HP, Saksi Kunci melihatnya lebih dulu lalu membacakannya, dan hanya di saat itu ia boleh bicara. Di mode HP masing-masing, event langsung muncul di layar semua pemain. Penjelasan semua event ada di <b>Lihat semua kartu petunjuk</b>, di bagian bawah halaman ini.</li><li>Di <b>babak terakhir</b>, yaitu babak 3, semua yang masih punya KTP <b>wajib menuduh</b>. Hasilnya dibuka bersamaan.</li><li><b>Pihak warga</b>, termasuk Saksi Kunci, menang jika ada satu saja tuduhan yang tepat, siapa pun yang menuduh. <b>Pihak Tukang Jagal</b> menang jika tidak ada yang tepat sampai akhir, atau semua KTP warga sudah habis.</li><li>Tukang Jagal bisa punya pembantu yang menyamar sebagai warga, tergantung modenya. Pembantu juga wajib memberi praduga dan menuduh, jadi mereka harus sengaja memilih yang salah. Pihak tiap peran ada di <b>Lihat semua peran</b>.</li><li>Kalau <b>Tumbal Proyek</b> ikut bermain, ia menang sendirian begitu 2 orang menuduhnya, 3 orang untuk 7 sampai 11 pemain, atau 4 orang mulai 12 pemain. Kalau di babak terakhir ada tuduhan yang tepat, tuduhan tepat itu yang berlaku.</li><li>Saat giliran menuduh dan memberi praduga, semua orang tampak sebagai <b>Warga Lokal</b> di layarnya. Ketuk <b>Buka kedok</b> untuk melihat peran asli dan memakai kemampuan. Kedoknya terpasang lagi sendiri setelah 12 detik.</li><li>Kalau <b>Warga Tukang Ngintip</b> ikut bermain, Tukang Jagal yang tertangkap boleh menebak siapa dia. Kalau tepat, tim pembunuh tetap menang.</li></ol><h3>Mode permainan</h3>${Object.values(MODE).map(m=>`<p><b>${m[0]}</b> (mulai ${m[2]} pemain). ${m[1]}</p>`).join('')}<p><b>Kustom.</b> Pilih sendiri perannya.</p><details><summary>Lihat semua kartu petunjuk</summary><h3>Event dadakan</h3><p>Hanya satu dari event ini yang muncul di tiap permainan. Kalau tidak mau memakainya, matikan di layar pengaturan setelah memilih mode main.</p>${Object.entries(EVENT).map(([k,t])=>`<div class="evn">${gambarKejadian(k)}<p><b>${KEJADIAN[k][0]}.</b> ${t}</p></div>`).join('')}${PAPAN.map((p,i)=>`${i===0?'<h3>Penyebab kematian</h3>':i===1?`<h3>${LOK} kartu lokasi</h3>`:i===LOK+1?`<h3>${PAPAN.length-1-LOK} kartu scene</h3>`:''}<p>${i?`<b>${i>LOK?i-LOK+'. ':''}${p[0]}:</b> `:''}${p[1].join(', ')}</p>`).join('')}</details>`;
 /* daftar peran per tim */
 const TIM_PERAN=[['Pihak warga',['juru','warga','mata','hansip','pasrah','antek','alim','dukun']],['Pihak Tukang Jagal',['maling','jahat','licik','kompor','gelap','bukan','sekte']],['Bermain sendiri',['tumbal']]];
 const peranHTML=()=>TIM_PERAN.map(([t,l])=>`<h2>${t}</h2>${l.map(k=>`<div class="kp">${gambarPeran(k)}<div><h3>${ROLE[k][0]}</h3><p>${ROLE[k][1]}</p></div></div>`).join('')}`).join('');
@@ -585,7 +590,7 @@ function kejadianHTML(v,s){const[k,x,st]=s.ev,E={l:{},...ui.ev},P=papanEv(v,s.ev
 /* Forum Warga: pilih satu kartu baru dan satu scene lama yang dibuang */
 function forumHTML(v,me){const[c,su]=v.forum,F=ui.fo,meja=v.o.hp1,ju=me===v.juru,n=Object.keys(v.hands).length,sudah=su.includes(v.players.findIndex(p=>p.id===me));
   const hitungan=meja?'':`<p>Sudah memilih: ${su.length} dari ${n}.</p>`;
-  if(ju)return`<div class="kejadian"><p class="cap">Forum Warga</p><p>Warga sedang memilih kartu baru.</p>${hitungan}${btn('ft','Ada yang terputus? Hitung suara sekarang','plain','',!su.length)}</div>`;
+  if(ju)return`<div class="kejadian"><p class="cap">Forum Warga</p><p>Warga sedang memilih kartu baru.</p>${hitungan}${btn('ft',v.bl&&!paksa()?`Menunggu ${v.bl} orang memilih`:'Hitung suara sekarang','plain','',!su.length||v.bl&&!paksa())}</div>`;
   if(sudah)return`<div class="kejadian"><p class="cap">Forum Warga</p><p>Suaramu tersimpan.</p>${hitungan}</div>`;
   return`<div class="kejadian"><p class="cap">Forum Warga</p>${gambarKejadian('forum')}<p>${meja?'Taruh HP di tengah meja. Berdebatlah, lalu sepakati bersama. Saksi Kunci tetap diam.':'Berdebatlah, lalu beri suaramu. Suara terbanyak menang, dan seri diundi.'}</p><h3>Pilih satu kartu baru</h3>${c.map((x,i)=>`<button data-a="fc" data-v="${i}" class="calon ${F.c===i?'on':''}"><b>${PAPAN[x][0]}</b><small>${PAPAN[x][1].join(', ')}</small></button>`).join('')}<h3>Buang satu scene lama</h3><div class="chips">${v.bd.map((b,i)=>i>1&&b&&b[1]>=0?btn('fo',PAPAN[b[0]][0],F.o===i?'on':'',i):'').join('')}</div>${hitungan}${btn('fk',meja?'Kami sepakat':'Kirim suaraku','go','',F.c==null||F.o==null)}</div>`}
 /* Titik Menuju Terang: tiap tersangka membuang satu bukti miliknya */
@@ -649,7 +654,7 @@ function drawNet(){
   if(!N||!N.room){
     b=`<h2>HP masing-masing</h2>${store('net')&&!N?.busy?btn('rejoin','Kembali ke room '+esc(store('net').code),'plain'):''}<h3>Ava-mu</h3><div class="nm"><button data-a="pa" data-v="0" class="pa" aria-label="Ganti ava">${avaKe(ui.av)}</button>${btn('pa',ui.pa===0?'Tutup pilihan':'Ganti ava','gantiava',0)}</div>${ui.pa===0?pilihAva(ui.av,[]):''}<label for="me">Namamu<input id="me" maxlength="14" value="${esc(store('me')||'')}" autocomplete="nickname"></label><div class="row">${btn('create','Buat room','go','',N?.busy)}</div><label for="kode">Punya kode room?<input id="kode" maxlength="5" value="${esc(ui.code||'')}" autocapitalize="characters" autocomplete="off" placeholder="Misalnya KMBTA"></label><div class="row">${btn('join','Gabung','','',N?.busy)}</div><p class="err" role="status">${esc(ui.msg)}</p><p class="soft">${window.NET?'Semua pemain cukup membuka tautan ini di HP masing-masing. Tidak perlu akun. Di dalam room ada chat dan voice.':'Semua pemain membuka tautan game ini dan masuk dengan akun Claude. Teman di luar organisasimu perlu diundang lewat email dari tombol Share.'}</p>${btn('home','Kembali','plain')}`}
   else{const v=N.v;
-    const top=`<div class="bar"><span>Room <b class="lil" style="color:var(--lamp);font-size:22px">${N.code}</b></span>${btn('leave','Keluar','plain')}</div>${N.lost?'<p class="err" role="status">Tuan rumah terputus. Permainan lanjut begitu ia membuka room ini lagi.</p>':''}`;
+    const top=`<div class="bar"><span>Room <b class="lil" style="color:var(--lamp);font-size:22px">${N.code}</b></span>${btn('leave',ui.yk?'Yakin keluar?':'Keluar','plain')}</div>${N.lost?'<p class="err" role="status">Tuan rumah terputus. Permainan lanjut begitu ia membuka room ini lagi.</p>':''}`;
     if(!v)b=top+'<h2>Mencari tuan rumah…</h2><p class="soft">Pastikan kodenya benar dan tuan rumah sedang membuka room.</p>';
     else if(v.ph==='lobby')b=top+`<div class="panel" style="text-align:center"><p class="soft">Bagikan kode ini</p><div class="lil code">${N.code}</div>${window.NET?btn('share',ui.copied?'Tautan tersalin':'Bagikan tautan undangan','go'):''}</div><h3>${v.players.length} pemain di room</h3><div class="orang">${v.players.map(p=>p.id===N.id?btn('pa',ava(v,p)+`<span>${esc(p.n)} (kamu)</span><span class="soft">Ganti ava</span>`,'','0'):`<div>${ava(v,p)}<span>${esc(p.n)}</span></div>`).join('')}</div>${ui.pa===0?pilihAva(v.players.find(p=>p.id===N.id)?.av??ui.av,v.players.map(p=>p.av),1):''}${N.host?opts(ui.o,v.players.length)+btn('nstart',v.players.length<MIN?`Perlu ${MIN-v.players.length} pemain lagi`:'Mulai','go','',v.players.length<MIN||v.players.length>MAX||kebanyakan(ui.o,v.players.length)):'<p class="soft">Menunggu tuan rumah memulai.</p>'}`;
     else{const s=N.s,me=N.id,inG=v.players.some(p=>p.id===me),h=v.hands[me];b=top+head(v);
@@ -664,8 +669,9 @@ function drawNet(){
         if(v.ph==='pilih')b+=h&&!v.ready.includes(me)?(ui.show?pickHTML(v,s,me):'<p>Lihat dulu kartu masing-masing pemain. Setelah itu buka peranmu dan pilih kartumu.</p>'+handsHTML(v)):`<p>Menunggu pilihan pemain lain (${v.ready.length} dari ${v.players.length-1}).</p>`+handsHTML(v);
         else if(v.ph==='lampu')b+=ju?lightHTML(v,s)+boardsHTML(v)+handsHTML(v):`<p>${nm(v,v.juru)} sedang memilih petunjuk.</p>`+logHTML(v)+lihatHTML(v);
         else{const L=fin(v),sudah=v.su.includes(v.players.findIndex(p=>p.id===me)),perlu=v.pl;
-          b+=kabarHTML(v)+(v.forum?forumHTML(v,me):'')+buangHTML(v,me,s)+(v.isi&&!ju?'<div class="panel"><p><b>Tunggu sebentar.</b> Saksi Kunci sedang mengisi petunjuknya.</p></div>':'')+(L?`<p><b>Babak terakhir.</b> Semua yang masih punya KTP wajib menuduh. Sudah menuduh: ${v.su.length} dari ${perlu}.</p>`:`<p>Semua pemain wajib memberi praduga. Sudah: ${v.wjb.length} dari ${Object.keys(v.hands).length}.</p>${v.kr&&!v.roda?v.night===1?`<p>Diskusikan dulu, lalu Saksi Kunci memutar Roda Takdir. <b>${v.kr} orang yang ditunjuk jarum wajib menuduh.</b> Kalau ada yang sukarela sebelum itu, jarumnya berkurang.</p>`:`<p><b>Masih perlu ${v.kr} penuduh</b> sebelum babak berikutnya. Sepakati siapa yang maju.</p>`:''}`+rodaHTML(v))+(ju&&v.night===1&&v.kr&&(!v.roda||v.roda[1].some(i=>v.wh[v.players[i].id]&&v.mati?.includes(i)))?btn('putar',v.roda?'Yang ditunjuk terputus. Putar ulang':'Putar Roda Takdir',v.roda?'plain':'go'):'')+`<div class="row">${ju?btn('next',L?'Ada yang terputus? Hitung sekarang':v.wjb.length<Object.keys(v.hands).length?'Ada yang terputus? Lanjutkan saja':'Lanjut ke babak berikutnya',L||v.wjb.length<Object.keys(v.hands).length?'plain':'go','',!L&&v.kr):btn('tiup',sudah?'Tuduhanmu tersimpan':bt?(L?'Tuduh pelakunya':'Pertaruhkan KTP'):ui.show&&s.ktp?'Tunggu babak berikutnya':'Kamu tidak punya KTP','bad','',!bt||sudah||v.tunda)+(L?'':btn('duga',s.kunci?'Pradugamu diganti seseorang':v.wjb.includes(v.players.findIndex(p=>p.id===me))?'Ubah praduga':'Beri praduga','','',s.kunci))}</div>`+logHTML(v)+lihatHTML(v)}}}}
-  return`<div class="w">${b}</div>`}
+          b+=kabarHTML(v)+(v.forum?forumHTML(v,me):'')+buangHTML(v,me,s)+(v.isi&&!ju?'<div class="panel"><p><b>Tunggu sebentar.</b> Saksi Kunci sedang mengisi petunjuknya.</p></div>':'')+(L?`<p><b>Babak terakhir.</b> Semua yang masih punya KTP wajib menuduh. Sudah menuduh: ${v.su.length} dari ${perlu}.</p>`:`<p>Semua pemain wajib memberi praduga. Sudah: ${v.wjb.length} dari ${Object.keys(v.hands).length}.</p>${v.kr&&!v.roda?v.night===1?`<p>Diskusikan dulu, lalu Saksi Kunci memutar Roda Takdir. <b>${v.kr} orang yang ditunjuk jarum wajib menuduh.</b> Kalau ada yang sukarela sebelum itu, jarumnya berkurang.</p>`:`<p><b>Masih perlu ${v.kr} penuduh</b> sebelum babak berikutnya. Sepakati siapa yang maju.</p>`:''}`+rodaHTML(v))+(ju&&v.night===1&&v.kr&&(!v.roda||v.roda[1].some(i=>v.wh[v.players[i].id]&&v.mati?.includes(i)))?btn('putar',v.roda?'Yang ditunjuk terputus. Putar ulang':'Putar Roda Takdir',v.roda?'plain':'go'):'')+`<div class="row">${ju?btn('next',v.bl&&!paksa()?`Menunggu ${v.bl} orang ${L?'menuduh':'memberi praduga'}`:L?'Ada yang terputus? Hitung sekarang':v.wjb.length<Object.keys(v.hands).length?'Lanjutkan tanpa menunggu':'Lanjut ke babak berikutnya',L||v.wjb.length<Object.keys(v.hands).length?'plain':'go','',!L&&v.kr||v.bl&&!paksa()||v.forum||v.isi):btn('tiup',sudah?'Tuduhanmu tersimpan':bt?(L?'Tuduh pelakunya':'Pertaruhkan KTP'):ui.show&&s.ktp?'Tunggu babak berikutnya':'Kamu tidak punya KTP','bad','',!bt||sudah||v.tunda)+(L?'':btn('duga',s.kunci?'Pradugamu diganti seseorang':v.wjb.includes(v.players.findIndex(p=>p.id===me))?'Ubah praduga':'Beri praduga','','',s.kunci))}</div>`+logHTML(v)+lihatHTML(v)}}}}
+  const jalan=N?.host&&N.v&&!['lobby','akhir'].includes(N.v.ph);
+  return`<div class="w">${b}${jalan?`<p style="margin-top:30px">${btn('bubar',ui.yb?'Yakin? Ketuk lagi, semua kembali ke lobi':'Hentikan permainan ini','plain')}</p>`:''}</div>`}
 /* waktu munculnya kejadian saat diskusi: acak, dan hanya dihitung selama layar permainan terbuka */
 let evK='',evT=0;
 function tickKejadian(){const on=ui.scr==='online',N=net,g=ui.scr==='off'?off:on&&N?.host&&N.room?N.g:null;
@@ -673,7 +679,8 @@ function tickKejadian(){const on=ui.scr==='online',N=net,g=ui.scr==='off'?off:on
   const k=[g.night,g.juru,g.log.length&&0].join();if(k!==evK){evK=k;evT=Date.now()+(on&&fin(g)?6e3+rnd(12e3):1e4+rnd(35e3));return}
   if(Date.now()<evT||ui.tu)return;const b=act(g,'',{t:'ada'});if(!b)return;evK='';
   if(on){N.g=b;publish(N)}else{off=b;store('off',off);gate=null;getar();draw();scrollTo(0,0)}}
-function tick(){tickKejadian();if(ui.show&&!ui.ab&&kedokT&&Date.now()>kedokT){kedokT=0;ui.show=false;return draw()}
+const paksa=()=>net?.v?.ph==='bahas'&&Date.now()-net.tb>lamaTunggu(net.v)+1500;let paksaK=false;
+function tick(){tickKejadian();if(ui.scr==='online'&&paksa()!==paksaK){paksaK=paksa();return draw()}if(ui.show&&!ui.ab&&kedokT&&Date.now()>kedokT){kedokT=0;ui.show=false;return draw()}
   const k0=document.querySelector('[data-a=pick]');if(k0&&ui.scr==='off'){const t=tunggu();k0.textContent=t?`Tunggu ${t} detik`:'Simpan pilihan';k0.disabled=!!t||ui.sel.a==null||ui.sel.j==null}
   const e=$('tm');if(!e)return;const v=ui.scr==='off'?pub(off):net?.v;if(!v)return;
   const k=ui.scr+v.night+v.juru+v.players.length;if(k!==tKey){tKey=k;tEnd=Date.now()+v.o.menit*6e4}
@@ -709,7 +716,9 @@ async function connect(code,host,name,old){
   }catch(e){net=null;ui.msg=e?.code==='dua'?'Room ini masih terbuka di tab lain.':e?.code==='none'||e?.code==='not_granted'||e?.code==='not_permitted'?'Mode ini hanya jalan lewat tautan game di claude.ai, saat kamu masuk dengan akun Claude dan sudah diundang.':'Belum bisa menyambung. Periksa internet, lalu coba lagi.';draw()}}
 function keep(N){store('net',{code:N.code,host:N.host,n:N.n,jwk:N.jwk,pub:N.pub,t:N.t,g:N.g,ack:N.ack,hostPub:N.hostPub});store('net',{code:N.code,host:N.host,n:N.n,jwk:N.jwk,pub:N.pub,t:N.t,g:N.g,ack:N.ack,hostPub:N.hostPub},'sessionStorage')}
 async function keyFor(N,p){if(!N.keys.has(p))N.keys.set(p,await crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',un(p),EC,false,[])},N.priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']));return N.keys.get(p)}
-const cleanName=n=>String(n||'').trim().slice(0,14)||'Tanpa nama';
+const cleanName=n=>String(n||'').replace(/\p{C}/gu,'').replace(/\s+/g,' ').trim().slice(0,14)||'Tanpa nama';
+/* nama kembar diberi nomor, supaya tidak ada yang menyamar sebagai pemain lain */
+const namaBebas=(L,n)=>{n=cleanName(n);const ada=x=>L.some(l=>l.n.toLowerCase()===x.toLowerCase());let x=n;for(let i=2;ada(x);i++)x=n.slice(0,11).trim()+' '+i;return x};
 /* ava yang sudah dipakai orang lain diganti dengan yang masih kosong */
 const avaBebas=(L,a)=>{const x=i=>L.some(l=>l.av===i);return Number.isInteger(a)&&a>=0&&a<15&&!x(a)?a:seq(15).find(i=>!x(i))};
 async function hostSync(N){
@@ -718,14 +727,14 @@ async function hostSync(N){
   N.live=[{id:N.id,n:cleanName(N.n),av:N.av,pub:N.pub}];let ch=false;
   for(const p of N.room.peers()){const x=p.presence;if(p.kind!=='viewer'||p.sameTab||x.h||typeof x.pub!=='string'||x.pub===N.pub)continue;
     const id=pidOf(x.pub);let k;try{k=await keyFor(N,x.pub)}catch{continue}
-    if(N.live.length<MAX&&!N.live.some(l=>l.id===id))N.live.push({id,n:cleanName(x.n),av:avaBebas(N.live,x.a),pub:x.pub});
+    if(N.live.length<MAX&&!N.live.some(l=>l.id===id))N.live.push({id,n:namaBebas(N.live,x.n),av:avaBebas(N.live,x.a),pub:x.pub});
     if(typeof x.q==='string'&&N.seen[id]!==x.q){N.seen[id]=x.q;try{for(const m of await open_(k,x.q))if(m.s>(N.ack[id]||0)){N.ack[id]=m.s;ch=true;if(N.g){const g=act(N.g,id,{...m.a,mati:mati(N)});if(g)N.g=g}}}catch{}}}
   const sig=JSON.stringify(N.live);if(ch||sig!==N.sig){N.sig=sig;await publish(N)}}
 /* satu kiriman pada satu waktu, supaya keadaan lama tidak menimpa yang baru */
 function publish(N){N.pub1=(N.pub1||Promise.resolve()).then(()=>net===N&&publishNow(N)).catch(e=>console.error('publish',e));return N.pub1}
 async function publishNow(N){
   N.live??=[{id:N.id,n:cleanName(N.n),av:N.av,pub:N.pub}];N.pubs??={};N.live.forEach(l=>N.pubs[l.id]=l.pub);
-  const st=N.g?{...pub(N.g),mati:mati(N).map(i=>urut(N.g,i))}:{ph:'lobby',players:N.live.map(({id,n,av})=>({id,n,av}))},out=[];
+  const st=N.g?{...pub(N.g),mati:mati(N).map(i=>urut(N.g,i)),bl:belum(N.g,mati(N)).length}:{ph:'lobby',players:N.live.map(({id,n,av})=>({id,n,av}))},out=[];
   /* out: rahasia tiap pemain, berurutan seperti players */
   if(N.g)for(const p of N.g.players){if(p.id===N.id||!N.pubs[p.id]){out.push(0);continue}const s=sec(N.g,p.id),j=JSON.stringify(s);if(N.sealed[p.id]?.j!==j)N.sealed[p.id]={j,c:await seal(await keyFor(N,N.pubs[p.id]),s)};out.push(N.sealed[p.id].c)}
   newView(N,st,N.g?sec(N.g,N.id):null);keep(N);
@@ -741,7 +750,7 @@ async function guestSync(N){
   const k=await keyFor(N,x.pub),m=x.sec?.[d.st.players.findIndex(p=>p.id===N.id)];let s=null;if(m)try{s=await open_(k,m)}catch{}
   const a=d.ack?.find(e=>e[0]===N.id)?.[1]||0;N.q=N.q.filter(q=>q.s>a);N.last=x.z;N.lastSec=x.sec;
   try{newView(N,d.st,s);draw()}catch(e){console.warn('view',e)}}
-function newView(N,v,s){const k=v.ph+(v.night??'')+(v.juru??'');if(k!==N.k){N.k=k;Object.assign(ui,structuredClone(REST));/* petunjuk baru langsung terlihat */if(v.ph==='bahas')ui.lihat='p';if(v.ph!=='lobby')scrollTo(0,0)}const baru=s?.ev&&!N.s?.ev;N.v=v;N.s=s;if(baru){ui.ev=null;ui.show=false;getar();scrollTo(0,0)}if(ui.scr==='online')popEvent(N,v)}
+function newView(N,v,s){const k=v.ph+(v.night??'')+(v.juru??'');const kt=k+(v.forum?'f':'');if(kt!==N.kt){N.kt=kt;N.tb=Date.now()}if(k!==N.k){N.k=k;Object.assign(ui,structuredClone(REST));/* petunjuk baru langsung terlihat */if(v.ph==='bahas')ui.lihat='p';if(v.ph!=='lobby')scrollTo(0,0)}const baru=s?.ev&&!N.s?.ev;N.v=v;N.s=s;if(baru){ui.ev=null;ui.show=false;getar();scrollTo(0,0)}if(ui.scr==='online')popEvent(N,v)}
 /* pemain yang sedang terputus menurut tuan rumah */
 const mati=N=>N.g.players.map(p=>p.id).filter(i=>N.ada&&!N.ada.has(i));
 async function send(a){const N=net;if(N.host){const g=act(N.g,N.id,{...a,mati:mati(N)});if(g){N.g=g;await publish(N)}return}
@@ -797,7 +806,8 @@ const A={
   const o=store('net',undefined,'sessionStorage')||store('net');connect(c,false,n,o&&o.code===c&&!o.host?o:null)},
  async share(){const url=location.href.split('#')[0]+'#'+net.code;try{if(navigator.share)await navigator.share({title:'DISTORSI KEMATIAN',text:'Ayo main DISTORSI KEMATIAN, kode room '+net.code,url});else{await navigator.clipboard.writeText(url);ui.copied=true;draw()}}catch{}},
  nstart(){readOpt();net.g=newGame(net.live.map(({id,n,av})=>({id,n,av})),{...ui.o});publish(net)},
- leave(){net.room.leave().catch(()=>{});net=null;store('net',null);store('net',null,'sessionStorage');fresh();go('home')}};
+ bubar(){if(!ui.yb){ui.yb=1;return draw()}ui.yb=0;A.lobby()},
+ leave(){if(net.g||net.v&&!['lobby','akhir'].includes(net.v.ph)&&net.v.players.some(p=>p.id===net.id))if(!ui.yk){ui.yk=1;return draw()}ui.yk=0;net.room.leave().catch(()=>{});net=null;store('net',null);store('net',null,'sessionStorage');fresh();go('home')}};
 /* tahan kartu berbingkai: kotak kecil berisi nama yang menduga, di atas gambarnya. Hilang saat jari dilepas */
 let tipT=0,ditahan=false;
 const tutupTip=()=>{clearTimeout(tipT);$('tip').hidden=true};
@@ -811,5 +821,5 @@ $('app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 $('app').addEventListener('change',e=>{if(/^o[km]$/.test(e.target.id)){if($('n0'))readNames();readOpt();draw()}if(e.target.id==='op')A.pk(e.target.value);if(/^n\d$/.test(e.target.id))readNames()});
 if(window.NET&&/^#[A-Za-z]{5}$/.test(location.hash)){ui.scr='online';ui.code=location.hash.slice(1).toUpperCase()}
 draw();
-</script><script src="obrol.js?v=5"></script>
+</script><script src="obrol.js?v=6"></script>
 </body></html>
