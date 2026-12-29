@@ -94,7 +94,7 @@ a{color:inherit}li{margin:6px 0}summary{cursor:pointer;font-weight:900;padding:1
 </style></head><body>
 <main id="app"></main>
 <div id="tip" role="status" hidden></div>
-<script src="mqtt.min.js"></script><script src="net.js"></script>
+<script src="mqtt.min.js"></script><script src="net.js?v=2"></script>
 <script src="cards.js"></script>
 <script>
 'use strict';
@@ -529,7 +529,7 @@ const gambarKejadian=k=>`<b class="gk" style="--a:${Object.keys(KEJADIAN).indexO
 const papanEv=(v,[k,x,st],E)=>st===4?[[x[1],x[0]]]:k==='teleport'?[[1,x]]:k==='gila'?x.map((c,i)=>[i+1,c]):k==='koreksi'&&E.i!=null?[[E.i,v.bd[E.i][0]]]:[];
 const kalimat=(v,k,x)=>KEJADIAN[k][1].replace('%s',()=>!x.length?'Untungnya tidak ada KTP yang hilang.':'KTP '+x.map(i=>nm(v,i)).join(', ')+(x.length>1?' hilang, jadi mereka':' hilang, jadi ia')+' tidak bisa menuduh.');
 function kejadianHTML(v,s){const[k,x,st]=s.ev,E={l:{},...ui.ev},P=papanEv(v,s.ev,E),penuh=P.every(([i])=>E.l[i]?.[0]>=0);
-  const kepala=st===4?`<h2>Warga sudah memilih</h2><blockquote>Kartu baru: “${PAPAN[x[0]][0]}”. Yang dibuang: “${PAPAN[v.bd[x[1]][0]][0]}”.</blockquote><p>Isi kartu barunya.</p>`:`<h2>${KEJADIAN[k][0]}</h2><p class="soft">Bacakan keras-keras. Hanya kamu yang melihat layar ini.</p><blockquote>${kalimat(v,k,x)}</blockquote>${KEJADIAN[k][2]?`<p>${KEJADIAN[k][2]}</p>`:''}`;
+  const kepala=st===4?`<h2>Warga sudah memilih</h2><blockquote>Kartu baru: “${PAPAN[x[0]][0]}”. Yang dibuang: “${PAPAN[v.bd[x[1]][0]][0]}”.</blockquote><p>Isi kartu barunya.</p>`:`<h2>${KEJADIAN[k][0]}</h2><p class="soft">${window.OBROL&&!v.o.hp1?'Hanya kamu yang melihat layar ini. Begitu tombol di bawah ditekan, pengumumannya terkirim ke chat semua pemain.':'Bacakan keras-keras. Hanya kamu yang melihat layar ini.'}</p><blockquote>${kalimat(v,k,x)}</blockquote>${KEJADIAN[k][2]?`<p>${KEJADIAN[k][2]}</p>`:''}`;
   return`<div class="kejadian"><p class="cap">Kejadian mendadak</p>${gambarKejadian(k)}${kepala}${k==='koreksi'?`<div class="chips">${v.bd.map((b,j)=>b&&b[1]>=0?btn('evi',(b[0]&&b[0]<=LOK?'Lokasi: ':'')+PAPAN[b[0]][0],E.i===j?'on':'',j):'').join('')}</div>`:''}${P.map(([i,c])=>{const l=E.l[i]||[-1,1];return`<div class="b"><h3>${c&&c<=LOK?'Lokasi: ':''}${PAPAN[c][0]}</h3><div class="o">${PAPAN[c][1].map((t,j)=>btn('evo',t,l[0]===j?(l[1]?'on':'dim'):'',i+','+j)).join('')}</div><div class="two">${btn('evy','Yakin',l[1]?'on':'',i+',1')}${btn('evy','Ragu',l[1]?'':'on',i+',0')}</div></div>`}).join('')}${btn('evok',k==='koreksi'?(E.i==null?'Lewati, semua sudah pas':'Simpan perbaikan'):k==='teleport'?'Pasang lokasi baru':P.length?'Pasang kartu baru':k==='forum'?'Buka forumnya':'Sudah kuumumkan','go','',!penuh)}</div>`}
 /* Forum Warga: pilih satu kartu baru dan satu scene lama yang dibuang */
 function forumHTML(v,me){const[c,su]=v.forum,F=ui.fo,meja=v.o.hp1,ju=me===v.juru,n=Object.keys(v.hands).length,sudah=su.includes(v.players.findIndex(p=>p.id===me));
@@ -564,7 +564,7 @@ function draw(){
   else if(ui.scr==='setup')h=`<div class="w"><h2>Siapa saja yang main?</h2><p class="soft">Tulis nama sesuai urutan duduk, 4 sampai 15 orang. Ketuk gambarnya untuk ganti ava.</p>${ui.names.map((n,i)=>`<div class="nm"><button data-a="pa" data-v="${i}" class="pa" aria-label="Ganti ava pemain ${i+1}">${avaKe(ui.ava[i])}</button><input id="n${i}" maxlength="14" value="${esc(n)}" placeholder="Pemain ${i+1}" aria-label="Nama pemain ${i+1}">${btn('del','×','',i,ui.names.length<=MIN)}</div>${ui.pa===i?pilihAva(ui.ava[i],ui.ava.slice(0,ui.names.length)):''}`).join('')}${ui.names.length<MAX?btn('add','Tambah pemain'):''}${opts({...ui.o,hp1:1},ui.names.length)}<p class="err" role="alert">${esc(ui.msg)}</p><div class="row">${btn('home','Kembali')}${btn('start','Mulai','go')}</div></div>`;
   else if(ui.scr==='off')h=drawOff();
   else if(ui.scr==='online')h=drawNet();
-  if(h!==shown||ui.scr==='setup'||!net?.room){app.innerHTML=shown=h;pasangGeser();if(f)$(f)?.focus();scrollTo(0,y)}tick()}
+  if(h!==shown||ui.scr==='setup'||!net?.room){app.innerHTML=shown=h;pasangGeser();if(f)$(f)?.focus();scrollTo(0,y)}tick();window.OBROL?.segar()}
 function drawOff(){
   const v=pub(off);let b;
   if(v.ph==='akhir')b=head(v)+endHTML(v,true)+logHTML(v)+boardsHTML(v);
@@ -585,7 +585,7 @@ function drawOff(){
 function drawNet(){
   let b;const N=net;
   if(!N||!N.room){
-    b=`<h2>HP masing-masing</h2>${store('net')&&!N?.busy?btn('rejoin','Kembali ke room '+esc(store('net').code),'plain'):''}<h3>Ava-mu</h3><div class="nm"><button data-a="pa" data-v="0" class="pa" aria-label="Ganti ava">${avaKe(ui.av)}</button>${btn('pa',ui.pa===0?'Tutup pilihan':'Ganti ava','gantiava',0)}</div>${ui.pa===0?pilihAva(ui.av,[]):''}<label for="me">Namamu<input id="me" maxlength="14" value="${esc(store('me')||'')}" autocomplete="nickname"></label><div class="row">${btn('create','Buat room','go','',N?.busy)}</div><label for="kode">Punya kode room?<input id="kode" maxlength="5" value="${esc(ui.code||'')}" autocapitalize="characters" autocomplete="off" placeholder="Misalnya KMBTA"></label><div class="row">${btn('join','Gabung','','',N?.busy)}</div><p class="err" role="status">${esc(ui.msg)}</p><p class="soft">${window.NET?'Semua pemain cukup membuka tautan ini di HP masing-masing. Tidak perlu akun.':'Semua pemain membuka tautan game ini dan masuk dengan akun Claude. Teman di luar organisasimu perlu diundang lewat email dari tombol Share.'}</p>${btn('home','Kembali','plain')}`}
+    b=`<h2>HP masing-masing</h2>${store('net')&&!N?.busy?btn('rejoin','Kembali ke room '+esc(store('net').code),'plain'):''}<h3>Ava-mu</h3><div class="nm"><button data-a="pa" data-v="0" class="pa" aria-label="Ganti ava">${avaKe(ui.av)}</button>${btn('pa',ui.pa===0?'Tutup pilihan':'Ganti ava','gantiava',0)}</div>${ui.pa===0?pilihAva(ui.av,[]):''}<label for="me">Namamu<input id="me" maxlength="14" value="${esc(store('me')||'')}" autocomplete="nickname"></label><div class="row">${btn('create','Buat room','go','',N?.busy)}</div><label for="kode">Punya kode room?<input id="kode" maxlength="5" value="${esc(ui.code||'')}" autocapitalize="characters" autocomplete="off" placeholder="Misalnya KMBTA"></label><div class="row">${btn('join','Gabung','','',N?.busy)}</div><p class="err" role="status">${esc(ui.msg)}</p><p class="soft">${window.NET?'Semua pemain cukup membuka tautan ini di HP masing-masing. Tidak perlu akun. Di dalam room ada chat dan voice.':'Semua pemain membuka tautan game ini dan masuk dengan akun Claude. Teman di luar organisasimu perlu diundang lewat email dari tombol Share.'}</p>${btn('home','Kembali','plain')}`}
   else{const v=N.v;
     const top=`<div class="bar"><span>Room <b class="lil" style="color:var(--lamp);font-size:22px">${N.code}</b></span>${btn('leave','Keluar','plain')}</div>${N.lost?'<p class="err" role="status">Tuan rumah terputus. Permainan lanjut begitu ia membuka room ini lagi.</p>':''}`;
     if(!v)b=top+'<h2>Mencari tuan rumah…</h2><p class="soft">Pastikan kodenya benar dan tuan rumah sedang membuka room.</p>';
@@ -708,7 +708,7 @@ const A={
  sa(v){ui.sel.a=+v;draw()},sj(v){ui.sel.j=+v;draw()},pick(){const{a,j}=ui.sel;doAct({t:'pick',a,j})},
  evt(){if($('n0'))readNames();readOpt();ui.o.ev=ui.o.ev?0:1;store('opt',ui.o);draw()},
  evi(i){ui.ev=ui.ev?.i===+i?null:{i:+i};draw()},evo(q){const[i,o]=q.split(',').map(Number),l=ui.ev?.l||{};ui.ev={...ui.ev,l:{...l,[i]:[o,l[i]?.[1]??1]}};draw()},evy(q){const[i,y]=q.split(',').map(Number),l=ui.ev?.l||{};ui.ev={...ui.ev,l:{...l,[i]:[l[i]?.[0]??-1,y]}};draw()},
- evok(){const E={l:{},...ui.ev},v=ui.scr==='off'?pub(off):net.v,e=(ui.scr==='off'?sec(off,off.juru):net.s).ev,L=papanEv(v,e,E).map(([i])=>E.l[i]);doAct({t:'ev',i:E.i,l:e[0]==='gila'?L:L[0]})},
+ evok(){const E={l:{},...ui.ev},v=ui.scr==='off'?pub(off):net.v,e=(ui.scr==='off'?sec(off,off.juru):net.s).ev,L=papanEv(v,e,E).map(([i])=>E.l[i]);if(ui.scr==='online')window.OBROL?.umumkan(e);doAct({t:'ev',i:E.i,l:e[0]==='gila'?L:L[0]})},
  fc(i){ui.fo={...ui.fo,c:+i};draw()},fo(i){ui.fo={...ui.fo,o:+i};draw()},fk(){doAct({t:'forum',...ui.fo})},ft(){doAct({t:'forum',tutup:1})},
  bu(j){ui.bu=ui.bu===+j?null:+j;draw()},bk(){doAct({t:'buang',j:ui.bu})},
  lit(v){const[i,k]=v.split(',').map(Number),l=ui.lit[i];ui.lit[i]=[k,l?.[1]??1];draw()},br(v){const[i,b]=v.split(',').map(Number);ui.lit[i]=[ui.lit[i]?.[0]??-1,b];draw()},
@@ -745,4 +745,5 @@ $('app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 $('app').addEventListener('change',e=>{if(/^o[km]$/.test(e.target.id)){if($('n0'))readNames();readOpt();draw()}if(e.target.id==='op')A.pk(e.target.value);if(/^n\d$/.test(e.target.id))readNames()});
 if(window.NET&&/^#[A-Za-z]{5}$/.test(location.hash)){ui.scr='online';ui.code=location.hash.slice(1).toUpperCase()}
 draw();
-</script></body></html>
+</script><script src="obrol.js?v=2"></script>
+</body></html>
