@@ -36,7 +36,9 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
   const ganti = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; return true; } };
   /* id Saksi Kunci selama permainan berjalan; kosong di lobi dan setelah kasus ditutup */
   const bisu = () => { const v = net?.v; return v && v.ph !== 'lobby' && v.ph !== 'akhir' ? v.juru : ''; };
-  const akuBisu = () => !!net && bisu() === net.id;
+  /* selama permainan berjalan, orang yang tidak ikut main hanya boleh menonton. Tanpa ini Saksi Kunci bisa bicara lewat HP kedua */
+  const penonton = id => !!bisu() && !net.v.players.some(p => p.id === id);
+  const akuTonton = () => !!net && penonton(net.id), akuBisu = () => !!net && (bisu() === net.id || akuTonton());
   const idDari = p => typeof p.presence.pub === 'string' ? pidOf(p.presence.pub) : '';
   const orang = (id, p) => { const q = net?.v?.players.find(x => x.id === id); return { n: q?.n || cleanName(p?.n), av: q?.av ?? (p?.a >= 0 && p.a < 15 ? p.a : 0) }; };
 
@@ -59,7 +61,7 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
       for (const m of c.slice(-KIRIM)) {
         if (!Array.isArray(m) || !Number.isFinite(m[0])) continue;
         const k = id + ':' + m[0]; if (lihat.has(k)) continue;
-        if (typeof m[1] !== 'string' || !m[1].trim() || bisu() === id) continue;
+        if (typeof m[1] !== 'string' || !m[1].trim() || bisu() === id || penonton(id)) continue;
         lihat.add(k); const o = orang(id, p.presence);
         tambah({ urut: Date.now() < awal ? m[0] : Date.now(), ...o, t: m[1].slice(0, PANJANG) }, Date.now() >= awal);
       }
@@ -134,7 +136,7 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
   /* pembungkam: mikrofon Saksi Kunci mati di HP-nya, dan suaranya juga dimatikan di HP lain */
   function atur() {
     if (V.trk) V.trk.enabled = !V.diam && !akuBisu();
-    const b = bisu(); for (const L of V.L.values()) if (L.el) L.el.muted = !!b && L.pid === b;
+    const b = bisu(); for (const L of V.L.values()) if (L.el) L.el.muted = !!b && (L.pid === b || penonton(L.pid));
   }
   async function mikrofon() {
     try {
@@ -181,14 +183,14 @@ body:has(.cepat) #ob{bottom:calc(76px + env(safe-area-inset-bottom))}#ob>*{point
     if (!tampil) { if (buka) { buka = false; $('obl').hidden = true; } return; }
     terima(); atur(); const kunci = akuBisu(), hidup = V.on && V.trk && !V.diam && !kunci;
     ganti($('obmic'), hidup ? MIC : MATI); $('obmic').className = hidup ? 'hidup' + (V.suara ? ' suara' : '') : '';
-    $('obmic').setAttribute('aria-label', !V.on ? 'Gabung voice' : kunci ? 'Mikrofon dikunci untuk Saksi Kunci' : hidup ? 'Matikan mikrofon' : 'Nyalakan mikrofon');
+    $('obmic').setAttribute('aria-label', !V.on ? 'Gabung voice' : kunci ? 'Mikrofon dikunci sampai kasus ditutup' : hidup ? 'Matikan mikrofon' : 'Nyalakan mikrofon');
     ganti($('obc'), CHAT + (belum ? `<b>${belum > 9 ? '9+' : belum}</b>` : '')); $('obc').setAttribute('aria-label', belum ? `Buka chat, ${belum} pesan baru` : 'Buka chat');
     bicara(); if (!buka) return;
     const O = [...V.L.values()], ikut = R.peers().filter(p => !p.sameTab && p.presence.vo).length, chip = (o, x, s) => `<span class="${s ? 'suara' : ''}">${avaKe(o.av)}${esc(o.n)}${x ? `<small>${x}</small>` : ''}</span>`;
-    ganti($('obv'), (kunci ? '<p><b>Kamu Saksi Kunci.</b> Chat dan mikrofonmu terkunci sampai kasus ditutup. Kamu tetap bisa membaca dan mendengar.</p>' : '') + (V.on ? `${O.some(L => L.st !== 'ok' && Date.now() - L.mulai > 45000) ? '<p class="soft">Yang belum tersambung terus dicoba. Kalau tetap gagal, coba ganti dari data seluler ke Wi-Fi atau sebaliknya.</p>' : ''}${V.pesan ? `<p class="err">${V.pesan}</p>` : ''}<div class="row">${kunci ? '' : `<button data-o="mic">${hidup ? MIC + 'Matikan mic' : MATI + 'Nyalakan mic'}</button>`}<button data-o="keluar">Keluar voice</button></div><div class="obo">${chip(orang(N.id), kunci ? 'dikunci' : !V.trk ? 'mendengar' : V.diam ? 'mic mati' : 'kamu', hidup && V.suara)}${O.map(L => chip(orang(L.pid, L.p), L.st !== 'ok' ? (Date.now() - L.mulai > 45000 ? 'belum tersambung' : 'menyambung…') : L.pid === bisu() ? 'dikunci' : L.p.mu ? 'mic mati' : '', L.suara)).join('')}</div>`
+    ganti($('obv'), (akuTonton() ? '<p><b>Kamu sedang menonton.</b> Chat dan mikrofonmu terkunci sampai kasus ditutup.</p>' : kunci ? '<p><b>Kamu Saksi Kunci.</b> Chat dan mikrofonmu terkunci sampai kasus ditutup. Kamu tetap bisa membaca dan mendengar.</p>' : '') + (V.on ? `${O.some(L => L.st !== 'ok' && Date.now() - L.mulai > 45000) ? '<p class="soft">Yang belum tersambung terus dicoba. Kalau tetap gagal, coba ganti dari data seluler ke Wi-Fi atau sebaliknya.</p>' : ''}${V.pesan ? `<p class="err">${V.pesan}</p>` : ''}<div class="row">${kunci ? '' : `<button data-o="mic">${hidup ? MIC + 'Matikan mic' : MATI + 'Nyalakan mic'}</button>`}<button data-o="keluar">Keluar voice</button></div><div class="obo">${chip(orang(N.id), kunci ? 'dikunci' : !V.trk ? 'mendengar' : V.diam ? 'mic mati' : 'kamu', hidup && V.suara)}${O.map(L => chip(orang(L.pid, L.p), L.st !== 'ok' ? (Date.now() - L.mulai > 45000 ? 'belum tersambung' : 'menyambung…') : L.pid === bisu() ? 'dikunci' : L.p.mu ? 'mic mati' : '', L.suara)).join('')}</div>`
       : `<div class="row"><button class="go" data-o="masuk">${MIC}Gabung voice${ikut ? ` (${ikut} orang)` : ''}</button></div>${V.pesan ? `<p class="err">${V.pesan}</p>` : '<p class="soft">Untuk yang bermain dari tempat berbeda. Kalau satu ruangan, tidak perlu, karena suaranya bisa bergema.</p>'}`));
     if (ganti($('obp'), pesan.length ? pesan.map(m => `<div class="obm ${m.umum ? 'umum' : ''}">${m.umum ? gambarKejadian(m.umum) : avaKe(m.av)}<div><b>${m.umum ? 'Event dadakan' : esc(m.n)}</b><p>${esc(m.t)}</p></div></div>`).join('') : '<p class="soft">Belum ada pesan. Semua orang di room bisa membaca chat ini.</p>')) $('obp').scrollTop = 1e9;
-    $('obi').disabled = $('obf').lastChild.disabled = kunci; $('obi').placeholder = kunci ? 'Saksi Kunci tidak bisa bicara' : 'Tulis pesan';
+    $('obi').disabled = $('obf').lastChild.disabled = kunci; $('obi').placeholder = kunci ? akuTonton() ? 'Penonton tidak bisa bicara' : 'Saksi Kunci tidak bisa bicara' : 'Tulis pesan';
   }
   function bicara() { const l = [...V.L.values()].filter(L => L.suara); ganti($('obs'), l.slice(0, 4).map(L => { const o = orang(L.pid, L.p); return `<span>${avaKe(o.av)}${esc(o.n)}</span>`; }).join('')); }
   const contoh = new Uint8Array(512);
